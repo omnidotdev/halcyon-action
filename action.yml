@@ -1,0 +1,47 @@
+name: Halcyon check
+description: Audit a site or preview deployment with Halcyon and fail the job on new serious issues
+author: Omni
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  api-key:
+    description: A Halcyon workspace API key (hcy_...). Pass it from a secret
+    required: true
+  url:
+    description: URL to audit, such as a preview deployment. Optional when site is set
+    required: false
+  site:
+    description: Slug of a saved Halcyon site. Compares the audit with the site's latest audit and lets url be any public host
+    required: false
+  fail-on:
+    description: "What fails the check: new-serious (default), any-serious, or never"
+    required: false
+  max-pages:
+    description: Most pages to crawl (default 10, capped by your plan)
+    required: false
+  timeout-minutes:
+    description: Minutes to wait for the verdict before reporting an error
+    required: false
+    default: "20"
+  api-url:
+    description: Halcyon API URL
+    required: false
+    default: https://api.halcyon.omni.dev
+
+outputs:
+  audit-id:
+    description: ID of the audit
+  verdict:
+    description: "pass, fail, or error"
+  score:
+    description: Overall score from 0 to 100, empty when not scored
+  new-serious:
+    description: Critical or serious findings that counted against the verdict
+  report-url:
+    description: The audit's report in the Halcyon app
+
+runs:
+  using: node24
+  main: dist/index.js

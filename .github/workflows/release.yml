@@ -1,0 +1,42 @@
+name: Release 🏗️
+
+on:
+  push:
+    branches: [master]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Opens the "version packages" PR; merging it tags vX.Y.Z (`changeset
+  # publish` tags the private package) and creates the GitHub Release
+  release:
+    uses: omnidotdev/.github/.github/workflows/release.yml@master
+    secrets: inherit
+    with:
+      timeout-minutes: 10
+
+  # Workflows pin the major tag (`omnidotdev/halcyon-action@v1`), so move it
+  # to each release
+  major-tag:
+    name: Move the major tag 🏷️
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Point the major tag at the release
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          MAJOR="v${VERSION%%.*}"
+          git tag -f "$MAJOR" "v${VERSION}^{commit}"
+          git push -f origin "refs/tags/${MAJOR}"
